@@ -2,7 +2,11 @@
 
 Spaced-repetition flashcards **inside [TriliumNext](https://github.com/TriliumNext/Trilium)**, scheduled with [FSRS](https://github.com/open-spaced-repetition/free-spaced-repetition-scheduler) (the scheduler Anki uses). Write cards in ordinary notes, study them on a page in Trilium, and keep everything (cards, review history, settings) in your own Trilium database.
 
-- **FSRS-6 scheduling** through [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs), fetched fresh on every build
+<p align="center">
+  <img src="img/flashcard_demo.gif" alt="Trilium Flashcards demo" width="800">
+</p>
+
+- **FSRS-6 scheduling** through [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs) 5.4.2, pinned and hash-verified at build and load time
 - **Cards written in notes:** `Question :: Answer`, cloze deletions, multi-line cards, images
 - **2 or 4 answer buttons** (Forgot / Remembered, or Again / Hard / Good / Easy)
 - **Statistics:** streak, retention, review heatmap, card maturity, workload forecast
@@ -17,7 +21,10 @@ Spaced-repetition flashcards **inside [TriliumNext](https://github.com/TriliumNe
 
 ### 1. Allow backend scripts
 
-The review page reads your notes and saves review state through Trilium's backend, which needs backend scripting enabled. For Docker or Podman, add this to the Trilium service:
+The review page reads your notes and saves review state through Trilium's backend, which needs backend scripting enabled. The setting is **off by default**.
+
+- **Desktop app:** open **Options → Security** and enable backend scripting.
+- **Docker / Podman / server:** set `TRILIUM_SECURITY_BACKEND_SCRIPTING_ENABLED=true` (or the matching config option) on the Trilium service, then recreate the container:
 
 ```yaml
 services:
@@ -27,7 +34,7 @@ services:
       - TRILIUM_SECURITY_BACKEND_SCRIPTING_ENABLED=true
 ```
 
-Then recreate the container (`docker compose up -d --force-recreate`). Backend scripts run code on the machine hosting Trilium, so only enable this if everyone who can log in to your Trilium is trusted, and use a strong password.
+Backend scripts run code on the machine hosting Trilium. Only enable this if everyone who can log in to your Trilium is trusted, and use a strong password. If backend scripting is disabled, the Flashcards page shows an inline message instead of failing.
 
 ### 2. Import the package
 
@@ -45,11 +52,15 @@ Flashcards        render note (the review page) and the folder for everything be
  ├─ srs-state     JSON code note with your review history and every card's FSRS state
  ├─ srs-settings  JSON code note with your settings
  ├─ ts-fsrs       code note with the ts-fsrs library   (#fcLib=ts-fsrs)
+ ├─ dompurify     code note with DOMPurify             (#fcLib=dompurify)
  ├─ optimizer     code note with the weight optimizer  (#fcLib=optimizer)
- └─ About and licenses   text note with the source link and third-party notices
+ ├─ Examples      folder with a sample note for each card format
+ └─ About and licenses   text note with the source link, bundled versions/hashes, notices and license text
 ```
 
-Don't rename the labels (`#srsState`, `#srsSettings`, `#fcLib=…`) and don't move the notes out of `Flashcards`. `About and licenses` is only informational and can be deleted.
+Don't rename the labels (`#srsState`, `#srsSettings`, `#fcLib=…`) and don't move the notes out of `Flashcards`. Each library note is verified against a SHA-256 pin compiled into `review.js` before it is executed; a modified or missing library is rejected with a clear error. `About and licenses` is only informational and can be deleted.
+
+The examples under `Examples` are not labelled `#flashcards`, so they don't show up as cards. When no cards exist, the Flashcards page lists them as a starting point; open an example, add `#flashcards` to its Owned Attributes (or copy its text into a `#flashcards` note) and reload the page.
 
 The helper notes are **archived**, so they stay out of your way: with Trilium's *Hide archived notes* option on (toggle it with **Ctrl+H**) the `Flashcards` note shows no children. Turn the option off to see them, for example to look at `srs-settings` or to edit the code. The scripts still find archived notes.
 
@@ -70,7 +81,9 @@ Details:
 - Lines separated by Shift+Enter count as separate lines.
 - Code blocks are ignored, and so is `::` inside inline code (`` `std::vector` `` is safe). `C++ ::` at the end of a line is not a card either.
 - A sentence with ` :: ` in the middle of it **is** read as a card. Keep prose that contains ` :: ` in notes without `#flashcards`.
-- A card is identified by the text of its question. If you edit the question, it becomes a new card and starts from scratch.
+- A card is identified by the text of its question. If you edit the question, it becomes a new card and starts from scratch. Identical questions in the same note get separate identities; literal text that looks like a duplicate suffix (for example `Q#2`) is still a distinct card.
+- A list or Shift+Enter block can mix cards and ordinary lines: each line that contains a card becomes one, and the remaining lines are ignored.
+- Only notes under the open `Flashcards` tree are read. Hidden notes are included, so hiding a card note does not delete its card state.
 - Cloze cards from one line are *siblings*; the scheduler keeps them apart (see [Load balancer](#load-balancer)).
 
 ## Studying
@@ -134,22 +147,37 @@ Good to know:
 
 ## Your data
 
-Everything is in two JSON notes. `srs-state` holds `cards` (the FSRS state of each card) and `logs` (every review: card, time, grade, previous state, seconds taken). `srs-settings` holds your settings. Keeping them apart means a reset or restore of one doesn't touch the other. Nothing leaves your Trilium. Back it up like any other note, and note that its revisions are disabled (`#disableVersioning`) because it changes on every review.
+Everything is in two JSON notes. `srs-state` holds `cards` (the FSRS state of each card), `logs` (every review: card, time, grade, previous state, seconds taken) and a revision counter used to detect concurrent saves. `srs-settings` holds your settings. Keeping them apart means a reset or restore of one doesn't touch the other. Nothing leaves your Trilium. Back it up like any other note: `srs-state` keeps a bounded revision history (`#versioningLimit=20`) and **Settings → Export backup** downloads a JSON snapshot of state and settings. Card state is pruned on load for cards that no longer exist (for example after removing `#flashcards` from a note, deleting it, or editing a question), so re-adding a card later starts fresh; pruning is skipped with a warning if any `#flashcards` note could not be read (for example a protected note while locked). If `srs-state`, `srs-settings` or a library note is protected and the protected session is locked, the page refuses to start with a clear message and changes nothing. Review logs are append-only for the weight optimizer, so the state note will grow over time; there is no automatic pruning of `logs` (remove old entries manually only if you accept losing that history for optimization/statistics).
+
+Saves use a compare-and-swap on the state revision counter and also check that the state content still matches the snapshot the page last loaded or saved (ignoring JSON formatting and key order). If the state note changed elsewhere, even without bumping `rev`, the page shows a conflict banner with a reload hint instead of overwriting the newer data. Card HTML is sanitized as passive formatting: scripts, forms, buttons, inputs, event handlers, inline styles and `data-*` attributes are stripped, and only the plugin's `fc-cloze` classes are kept, so note content cannot trigger the review or settings controls.
 
 ## Updating
 
-Importing the zip again creates a second `Flashcards` tree with empty `srs-state` and `srs-settings` notes. To keep your history and settings, copy the content of your old `srs-state` and `srs-settings` notes into the new ones, then delete the old tree. Alternatively, replace only the notes that changed (`review.js`, `Review UI`, `optimizer`); `review.js` and `optimizer` should always be updated together.
+Importing the zip again creates a second `Flashcards` tree with empty `srs-state` and `srs-settings` notes. To keep your history and settings, copy the content of your old `srs-state` and `srs-settings` notes into the new ones, then delete the old tree. Alternatively, replace the code/library notes from the new package **all together** (`Review UI`, `review.js`, `optimizer`, `ts-fsrs`, `dompurify`): `review.js` contains the SHA-256 pins for every library, so a half-updated library set is rejected rather than executed.
 
 ## Building from source
 
-Requirements: Python 3 and network access (the build downloads the latest `ts-fsrs` UMD bundle from jsDelivr).
+Requirements: Python 3 and network access (the build downloads exact pinned `ts-fsrs` and `DOMPurify` UMD bundles from jsDelivr; Node 20+ for the test suite).
 
 ```bash
-python3 build.py            # fetch the latest ts-fsrs and write trilium-fsrs.zip
-python3 build.py --offline  # reuse the cached src/ts-fsrs.js
+python3 build.py            # fetch/verify pinned libraries and write trilium-fsrs.zip
+python3 build.py --offline  # verify and reuse cached src/ts-fsrs.js and src/dompurify.js
+node --check src/review.js
+node --check src/optimizer.js
+node tests/model-check.cjs
+npm ci
+npm test
 ```
 
-`build.py` writes a Trilium ZIP export (`!!!meta.json` format 2) with fixed note IDs, the labels, and the `~renderNote` relation already set. To add another external library, add it to `PACKAGES` in `build.py` and give it a `#fcLib` note.
+Pinned libraries (SHA-256 is verified before caching, before building, and again in the browser before execution):
+
+| Library | Version | SHA-256 |
+|---|---|---|
+| `ts-fsrs` | 5.4.2 | `59b7444121d0aae5bb969097ed95df38eff4a4f878e459703c63720f6b6a176b` |
+| `dompurify` | 3.5.2 | `4393b00a2550753ce7ea2b54034f88d9a0759242af9d28c4315823ee52aaf4f9` |
+| `optimizer.js` (this repo) | 1.0.0rc2 | hash injected into `review.js` and recorded in the About note at build time |
+
+`build.py` writes a Trilium ZIP export (`!!!meta.json` format 2) with fixed note IDs, the labels, and the `~renderNote` relation already set. It injects the pinned versions and SHA-256 hashes into `review.js` when writing the zip (the source file keeps placeholders). To add another external library, add a pinned entry to `PACKAGES` in `build.py`, give it a `#fcLib` note, and add its pin to `review.js`.
 
 Layout:
 
@@ -158,17 +186,19 @@ src/review.js       the app (parser, FSRS scheduling, load balancer, review/stat
 src/review-ui.html  page skeleton and CSS (uses Trilium theme variables)
 src/optimizer.js    FSRS-6 weight optimizer
 src/srs-state.json  empty state
-build.py            builds the importable zip
-tests/              checks that run in CI
+src/srs-settings.json empty settings
+build.py            builds the importable zip and verifies pinned hashes
+tests/              model check and jsdom regression suite
 ```
 
 ### CI
 
-`.github/workflows/build.yml` builds the package on every push and pull request, checks that the optimizer's memory model still matches the freshly fetched ts-fsrs, verifies the archive layout, and uploads `trilium-fsrs.zip` as a workflow artifact. Pushing a tag such as `v1.0.0` also publishes it as a GitHub release.
+`.github/workflows/build.yml` builds the package on every push and pull request with exact pinned library versions, runs the model check and the jsdom test suite (`npm ci` + `npm test`), verifies the archive layout plus library hashes/versions and that no build placeholders remain, and uploads `trilium-fsrs.zip` as a workflow artifact. Actions are pinned to commit SHAs. Pushing a tag such as `v1.0.0` also publishes it as a GitHub release.
 
 ## Credits
 
-- [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs) (MIT), bundled into the package at build time.
+- [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs) 5.4.2 (MIT), bundled into the package at build time.
+- [DOMPurify](https://github.com/cure53/DOMPurify) 3.5.2 (MPL-2.0 OR Apache-2.0), bundled for card HTML sanitization.
 - The FSRS algorithm and the official optimizer, [fsrs-rs](https://github.com/open-spaced-repetition/fsrs-rs) (BSD-3-Clause): the weight optimizer is a JavaScript re-implementation of its FSRS-6 training procedure.
 - [Anki](https://github.com/ankitects/anki) (AGPL-3.0-or-later): the load balancer, fuzz ranges and sibling handling are ported from its scheduler.
 
