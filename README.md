@@ -62,17 +62,17 @@ Don't rename the labels (`#srsState`, `#srsSettings`, `#fcLib=…`) and don't mo
 
 The examples under `Examples` are not labelled `#flashcards`, so they don't show up as cards. When no cards exist, the Flashcards page lists them as a starting point; open an example, add `#flashcards` to its Owned Attributes (or copy its text into a `#flashcards` note) and reload the page.
 
-The helper notes are **archived**, so they stay out of your way: with Trilium's *Hide archived notes* option on (toggle it with **Ctrl+H**) the `Flashcards` note shows no children. Turn the option off to see them, for example to look at `srs-settings` or to edit the code. The scripts still find archived notes.
+The helper notes are **archived**, so they stay out of your way: with Trilium's _Hide archived notes_ option on (toggle it with **Ctrl+H**) the `Flashcards` note shows no children. Turn the option off to see them, for example to look at `srs-settings` or to edit the code. The scripts still find archived notes.
 
 ## Writing cards
 
-Add the label **`#flashcards`** to any text note that holds cards (open the note's *Owned Attributes* tab and type `#flashcards`). Any number of notes can have it.
+Add the label **`#flashcards`** to any text note that holds cards (open the note's _Owned Attributes_ tab and type `#flashcards`). Any number of notes can have it.
 
-| You write | You get |
-|---|---|
-| `What is TCP? :: A transport protocol` | one card (keep the spaces around `::`) |
-| `The capital of {{c1::France}} is {{c2::Paris::city}}` | two cloze cards; the second shows the hint `[city]` |
-| three paragraphs: `Q`, then `::`, then `A` | one card, question and answer each one paragraph |
+| You write                                                                                               | You get                                             |
+| ------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `What is TCP? :: A transport protocol`                                                                  | one card (keep the spaces around `::`)              |
+| `The capital of {{c1::France}} is {{c2::Paris::city}}`                                                  | two cloze cards; the second shows the hint `[city]` |
+| three paragraphs: `Q`, then `::`, then `A`                                                              | one card, question and answer each one paragraph    |
 | several paragraphs, a line with only `?`, then more paragraphs, ended by a horizontal line or a heading | one card with a multi-paragraph question and answer |
 
 Details:
@@ -80,24 +80,24 @@ Details:
 - Text, bold, lists, code and **images** all work on both sides of a card. Use Trilium's own formatting.
 - Lines separated by Shift+Enter count as separate lines.
 - Code blocks are ignored, and so is `::` inside inline code (`` `std::vector` `` is safe). `C++ ::` at the end of a line is not a card either.
-- A sentence with ` :: ` in the middle of it **is** read as a card. Keep prose that contains ` :: ` in notes without `#flashcards`.
+- A sentence with `::` in the middle of it **is** read as a card. Keep prose that contains `::` in notes without `#flashcards`.
 - A card is identified by the text of its question. If you edit the question, it becomes a new card and starts from scratch. Identical questions in the same note get separate identities; literal text that looks like a duplicate suffix (for example `Q#2`) is still a distinct card.
 - A list or Shift+Enter block can mix cards and ordinary lines: each line that contains a card becomes one, and the remaining lines are ignored.
 - Only notes under the open `Flashcards` tree are read. Hidden notes are included, so hiding a card note does not delete its card state.
-- Cloze cards from one line are *siblings*; the scheduler keeps them apart (see [Load balancer](#load-balancer)).
+- Cloze cards from one line are _siblings_; the scheduler keeps them apart (see [Load balancer](#load-balancer)).
 
 ## Studying
 
 Open **Flashcards**. The top bar shows three counts, like Anki: new (blue), learning (red) and due for review (green); the current card's kind is underlined. Click the note title to jump to the card's source note.
 
-| Key | Action |
-|---|---|
-| `Space` | show the answer; after that, grade **Good** |
-| `1`, `2` (`3`, `4` with 4 buttons) | grade the card (see below) |
+| Key                                | Action                                      |
+| ---------------------------------- | ------------------------------------------- |
+| `Space`                            | show the answer; after that, grade **Good** |
+| `1`, `2` (`3`, `4` with 4 buttons) | grade the card (see below)                  |
 
-**2 buttons** (default): `1` Forgot, `2` Remembered. Forgot is FSRS *Again*; Remembered is *Good*.
+**2 buttons** (default): `1` Forgot, `2` Remembered. Forgot is FSRS _Again_; Remembered is _Good_.
 
-**4 buttons:** `1` Again, `2` Hard, `3` Good, `4` Easy. Each button shows the interval it would give. Use Hard when you recalled it but only after a struggle, Easy when it was instant, and Again when you could not recall it or got it wrong. Most reviews should be Good; consistency matters more than precision. Switch any time in *Settings → Answer buttons*.
+**4 buttons:** `1` Again, `2` Hard, `3` Good, `4` Easy. Each button shows the interval it would give. Use Hard when you recalled it but only after a struggle, Easy when it was instant, and Again when you could not recall it or got it wrong. Most reviews should be Good; consistency matters more than precision. Switch any time in _Settings → Answer buttons_.
 
 ## Statistics
 
@@ -105,18 +105,18 @@ The **Statistics** tab shows: reviews and time today, current streak, 30-day ret
 
 ## Settings
 
-The **Settings** tab keeps everything in the `srs-settings` note; no code editing needed. Changes are saved automatically as soon as you leave a field or pick an option, and an invalid value is reported instead of saved. *Restore defaults* resets everything.
+The **Settings** tab keeps everything in the `srs-settings` note; no code editing needed. Changes are saved automatically as soon as you leave a field or pick an option, and an invalid value is reported instead of saved. _Restore defaults_ resets everything.
 
-| Setting | Default | Meaning |
-|---|---|---|
-| Buttons | 2 | 2 (Forgot / Remembered) or 4 (Again / Hard / Good / Easy) |
-| New cards per day | 20 | unseen cards introduced each day |
-| Maximum reviews per day | 0 | 0 = no limit |
-| Desired retention | 0.90 | chance of remembering a card when it comes due (0.70 – 0.99); higher means more reviews |
-| Maximum interval | 36500 | days |
-| Learning steps | `1m 10m` | delays for a new card |
-| Relearning steps | `10m` | delays after forgetting a review card |
-| FSRS weights | empty | 21 numbers; empty uses the defaults |
+| Setting                 | Default  | Meaning                                                                                 |
+| ----------------------- | -------- | --------------------------------------------------------------------------------------- |
+| Buttons                 | 2        | 2 (Forgot / Remembered) or 4 (Again / Hard / Good / Easy)                               |
+| New cards per day       | 20       | unseen cards introduced each day                                                        |
+| Maximum reviews per day | 0        | 0 = no limit                                                                            |
+| Desired retention       | 0.90     | chance of remembering a card when it comes due (0.70 – 0.99); higher means more reviews |
+| Maximum interval        | 36500    | days                                                                                    |
+| Learning steps          | `1m 10m` | delays for a new card                                                                   |
+| Relearning steps        | `10m`    | delays after forgetting a review card                                                   |
+| FSRS weights            | empty    | 21 numbers; empty uses the defaults                                                     |
 
 FSRS's own guidance is to keep learning and relearning steps short enough to finish on the same day (a single step such as `10m` is the documented good case, and `1d` steps are discouraged).
 
@@ -133,7 +133,7 @@ In a deck simulation (800 cards, 300 days, 6 seeds) it cut the day-to-day spread
 
 ## Optimizing the weights
 
-FSRS ships with default weights fitted to many learners. **Settings → Optimize weights** fits them to *your* history. It unlocks at **1000 usable reviews** (reviews of a card at least one day after its previous review), and only runs when you press the button.
+FSRS ships with default weights fitted to many learners. **Settings → Optimize weights** fits them to _your_ history. It unlocks at **1000 usable reviews** (reviews of a card at least one day after its previous review), and only runs when you press the button.
 
 How it works: it follows the training procedure of the official FSRS-6 optimizer (`fsrs-rs`): pretraining of the initial stabilities, outlier filtering, Adam with a cosine learning-rate schedule, recency weighting and an L2 pull toward the initial weights. To decide whether the result is worth using, it runs **5-fold cross-validation**: every card is held out once, and the new weights are only offered if they predict those held-out reviews better than your current weights by at least 1.5 standard errors. **Use these weights** then saves them as your FSRS weights.
 
@@ -171,11 +171,11 @@ npm test
 
 Pinned libraries (SHA-256 is verified before caching, before building, and again in the browser before execution):
 
-| Library | Version | SHA-256 |
-|---|---|---|
-| `ts-fsrs` | 5.4.2 | `59b7444121d0aae5bb969097ed95df38eff4a4f878e459703c63720f6b6a176b` |
-| `dompurify` | 3.5.2 | `4393b00a2550753ce7ea2b54034f88d9a0759242af9d28c4315823ee52aaf4f9` |
-| `optimizer.js` (this repo) | 1.0.0rc2 | hash injected into `review.js` and recorded in the About note at build time |
+| Library                    | Version   | SHA-256                                                                     |
+| -------------------------- | --------- | --------------------------------------------------------------------------- |
+| `ts-fsrs`                  | 5.4.2     | `59b7444121d0aae5bb969097ed95df38eff4a4f878e459703c63720f6b6a176b`          |
+| `dompurify`                | 3.5.2     | `4393b00a2550753ce7ea2b54034f88d9a0759242af9d28c4315823ee52aaf4f9`          |
+| `optimizer.js` (this repo) | 1.0.0rc-3 | hash injected into `review.js` and recorded in the About note at build time |
 
 `build.py` writes a Trilium ZIP export (`!!!meta.json` format 2) with fixed note IDs, the labels, and the `~renderNote` relation already set. It injects the pinned versions and SHA-256 hashes into `review.js` when writing the zip (the source file keeps placeholders). To add another external library, add a pinned entry to `PACKAGES` in `build.py`, give it a `#fcLib` note, and add its pin to `review.js`.
 
